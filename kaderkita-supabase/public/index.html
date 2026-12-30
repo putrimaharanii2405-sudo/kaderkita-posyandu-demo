@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#087d78">
 <meta name="referrer" content="no-referrer">
 <title>Alur Posyandu | Prototipe Penelitian KaderKita</title>
-<link rel="stylesheet" href="./styles.css?v=2">
-<script type="module" src="./app.js?v=2"></script>
+<link rel="stylesheet" href="./styles.css?v=4">
+<script type="module" src="./app.js?v=4"></script>
 </head>
 <body>
 <div class="app">
@@ -17,18 +17,20 @@
     <nav id="nav" aria-label="Pilihan meja"></nav>
     <p class="navlabel guide-label">PANDUAN</p>
     <nav class="guide-nav" aria-label="Panduan"><a class="navbtn" data-guide="workflow" href="panduan.html#workflow"><span class="navnum">↳</span>Alur kerja</a><a class="navbtn" data-guide="sop" href="panduan.html#sop"><span class="navnum">✓</span>SOP usulan</a><a class="navbtn" data-guide="petunjuk" href="panduan.html#petunjuk"><span class="navnum">?</span>Petunjuk</a></nav>
-    <div class="sidebar-foot"><p><strong>Satu sasaran, satu kunjungan</strong></p><p>Catatan diteruskan antarmeja, bukan dimasukkan ulang.</p><p class="subtle">Rancangan konseptual · bukan aplikasi resmi</p></div>
+    <div class="sidebar-foot"><p><strong>Satu sasaran, satu kunjungan</strong></p><p>Isi data sekali, lalu lanjut ke meja berikutnya.</p><p class="subtle">Prototipe skripsi · data contoh</p></div>
   </aside>
   <main>
     <header class="topbar">
-      <div><div class="eyebrow">KEGIATAN HARI BUKA POSYANDU</div><h1 id="page-title">Ringkasan kegiatan</h1><p class="muted" id="page-date"></p></div>
-      <div class="session-actions"><span id="mode-badge" class="tag">Mode demo lokal</span><button id="share" class="btn secondary" type="button">Sesi lintas perangkat</button></div>
+      <div><div class="eyebrow">KEGIATAN POSYANDU</div><h1 id="page-title">Ringkasan kegiatan</h1><p class="muted" id="page-date"></p></div>
+      <div class="session-actions"><span id="mode-badge" class="tag">Mode demo lokal</span><button id="share" class="btn secondary" type="button">Sesi bersama</button></div>
     </header>
-    <div class="notice"><strong>Mode percontohan.</strong> Semua sasaran dan hasil adalah data fiktif. Jangan masukkan data warga nyata. Prototipe bukan alat pelayanan klinis atau sistem pelaporan resmi.</div>
+    <div class="notice"><strong>Mode latihan.</strong> Gunakan data contoh saja. Bukan aplikasi resmi atau alat pelayanan klinis.</div>
+    <div class="support-bar"><span>Ada kendala saat mencatat?</span><button class="btn secondary" id="help-center" type="button">Bantuan kader</button></div>
     <section id="stats" class="stats" aria-label="Ringkasan kunjungan"></section>
-    <section class="workflow card" id="workflow"><div class="section-head"><div><h2>Alur pelayanan lima meja</h2><p class="muted">Pilih meja untuk membuka antrean dan melanjutkan catatan.</p></div><button id="overview" class="textbtn">Ringkasan semua meja</button></div><div id="flow" class="flow"></div></section>
+    <section class="workflow card" id="workflow"><div class="section-head"><div><h2>Alur pelayanan lima meja</h2><p class="muted">Pilih meja yang Ibu tangani.</p></div><button id="overview" class="textbtn">Lihat semua kunjungan</button></div><div id="flow" class="flow"></div></section>
     <div id="workspace" class="workspace"></div>
-    <section class="resource-strip card"><div><h2>Panduan kegiatan</h2><p class="muted">Alur to-be, SOP usulan, dan cara menggunakan prototipe.</p></div><div class="resource-links"><a data-guide="workflow" href="panduan.html#workflow">Alur kerja <span>›</span></a><a data-guide="sop" href="panduan.html#sop">SOP usulan <span>›</span></a><a data-guide="petunjuk" href="panduan.html#petunjuk">Petunjuk <span>›</span></a></div></section>
+    <section class="integration-card card" id="integration-card"><div><h2>Rekap Puskesmas</h2><p class="muted">Coba perpindahan catatan yang lengkap ke penerima simulasi, tanpa mengetik ulang.</p></div><button class="btn" id="puskesmas" type="button">Buka rekap Puskesmas</button></section>
+    <section class="resource-strip card"><div><h2>Panduan kegiatan</h2><p class="muted">Lihat cara kerja dan cara menggunakan website.</p></div><div class="resource-links"><a data-guide="workflow" href="panduan.html#workflow">Alur kerja <span>›</span></a><a data-guide="sop" href="panduan.html#sop">SOP usulan <span>›</span></a><a data-guide="petunjuk" href="panduan.html#petunjuk">Petunjuk <span>›</span></a></div></section>
     <footer>Rancangan konseptual berdasarkan hasil penelitian Bab 5 dan Panduan Pengelolaan Posyandu Bidang Kesehatan (Kemenkes RI, 2023b). Tidak menggantikan pencatatan resmi yang diwajibkan.</footer>
   </main>
 </div>

@@ -29,30 +29,31 @@ function setView(n,visit=null){if(dirty&&!confirm('Isian belum disimpan. Pindah 
 function chooseVisit(id){if(dirty&&!confirm('Isian belum disimpan. Buka catatan lain?'))return;dirty=false;selected=id;renderList();renderDetail();if(innerWidth<790)$('detail')?.scrollIntoView({behavior:'smooth',block:'start'});}
 function chooseProfile(id){if(dirty&&!confirm('Isian belum disimpan. Buka sasaran lain?'))return;dirty=false;selectedProfile=id;renderList();renderDetail();if(innerWidth<790)$('detail')?.scrollIntoView({behavior:'smooth',block:'start'});}
 function stats(){const total=state.visits.length,done=state.visits.filter(x=>x.step===6).length,hold=state.visits.filter(x=>x.hold).length;
- const a=[['Terdaftar',total,'Kunjungan pada sesi ini'],['Dalam proses',total-done,'Belum selesai'],['Tertunda',hold,'Perlu ditindaklanjuti'],['Selesai',done,'Lima tahap terpenuhi']];
+ const a=[['Terdaftar',total,''],['Belum selesai',total-done,''],['Tertunda',hold,''],['Selesai',done,'']];
  $('stats').innerHTML=a.map(([name,note,sub])=>'<article class="stat"><span>'+name+'</span><b>'+note+'</b><small>'+sub+'</small></article>').join('');
 }
 function render(){
  const active=STATIONS.find(x=>x.n===view);
+ document.body.classList.toggle("station-view",view!==0);
  document.querySelectorAll('[data-guide]').forEach(a=>{const u=new URL('panduan.html',location.href);if(room)u.searchParams.set('room',room);if(view)u.searchParams.set('meja',view);u.hash=a.dataset.guide;a.href=u.toString()});
  $('mobile-home').classList.toggle('active',view===0);$('mobile-meja').classList.toggle('active',view!==0);
  $('page-title').textContent=active?'Meja '+view+' · '+active.short:'Ringkasan kegiatan';
  $('page-date').textContent='Posyandu Keluarga Demo  ·  '+new Date(state.date+'T08:00:00+07:00').toLocaleDateString('id-ID',{dateStyle:'long'})+'  ·  '+(room?'Sesi bersama':'Sesi browser');
- const b=$('mode-badge');b.textContent=room?(remoteError?'Sesi bersama terputus':'Sesi bersama'):'Mode demo lokal';b.className='tag '+(room&&!remoteError?'green':remoteError?'amber':'');
+ const b=$('mode-badge');b.textContent=room?(remoteError?'Koneksi terputus':'Sesi bersama'):'Latihan di perangkat ini';b.className='tag '+(room&&!remoteError?'green':remoteError?'amber':'');
  $('nav').innerHTML=[{n:0,short:'Ringkasan'},...STATIONS].map(x=>'<button class="navbtn '+(x.n===view?'active':'')+'" data-view="'+x.n+'" '+(x.n===view?'aria-current="page"':'')+'><span class="navnum">'+(x.n||'☷')+'</span>'+x.short+'</button>').join('');
  $('flow').innerHTML=STATIONS.map(x=>'<button class="flowbtn '+(x.n===view?'active':'')+'" data-view="'+x.n+'"><span class="number">MEJA '+x.n+'</span><b>'+x.short+'</b><small>'+counts(x.n)+(x.n===1?' belum daftar':' dalam antrean')+'</small></button>').join('');
  document.querySelectorAll('[data-view]').forEach(e=>e.onclick=()=>setView(+e.dataset.view));
  stats();
  if(remoteError){
-   $('workspace').className='workspace full';$('workspace').innerHTML='<section class="panel card"><h2>Sesi belum terhubung</h2><p class="muted">'+esc(remoteError)+'</p><div class="actions"><button class="btn" id="retry">Coba lagi</button><button class="btn secondary" id="local-back">Buka demo lokal</button></div></section>';
+   $('workspace').className='workspace full';$('workspace').innerHTML='<section class="panel card"><h2>Sesi belum tersambung</h2><p class="muted">'+esc(remoteError)+'</p><div class="actions"><button class="btn" id="retry">Coba lagi</button><button class="btn secondary" id="local-back">Latihan sendiri</button></div></section>';
    $('retry').onclick=initialize;$('local-back').onclick=()=>location.href=urlFor(0,null);return;
  }
  if(view===0){
-   $('workspace').className='workspace full';$('workspace').innerHTML='<section class="card panel"><div class="section-head"><div><h2>Daftar kunjungan hari ini</h2><p class="muted">Catatan tunggal per sasaran, diproses secara berurutan.</p></div><button class="btn" id="register-start">+ Pendaftaran baru</button></div><div id="overview-table"></div><div class="actions"><button class="btn secondary small" id="fresh">Mulai simulasi dari kosong</button><button class="btn secondary small" id="export">Unduh rekap simulasi (CSV)</button></div></section>';
+   $('workspace').className='workspace full';$('workspace').innerHTML='<section class="card panel"><div class="section-head"><div><h2>Daftar kunjungan hari ini</h2><p class="muted">Pilih peserta untuk melanjutkan pelayanan.</p></div><button class="btn" id="register-start">+ Pendaftaran baru</button></div><div id="overview-table"></div><div class="actions"><button class="btn secondary small" id="fresh">Mulai simulasi dari kosong</button><button class="btn secondary small" id="export">Unduh rekap simulasi (CSV)</button></div></section>';
    $('register-start').onclick=()=>setView(1);$('fresh').onclick=()=>{if(confirm('Kosongkan seluruh kunjungan fiktif dalam sesi ini?'))act({type:'reset'},()=>{selected=null;selectedProfile=null;setView(1)})};$('export').onclick=exportCsv; renderOverview();return;
  }
  $('workspace').className='workspace';
- $('workspace').innerHTML='<section class="card panel"><h2>'+(view===1?'Cari sasaran demo':'Antrean meja '+view)+'</h2><p class="muted">'+(view===1?'Cari nama, ID demo, atau kelompok siklus hidup.':'Hanya menampilkan kunjungan yang siap ditangani meja ini.')+'</p><input id="query" type="search" class="search" placeholder="'+(view===1?'Cari sasaran / ID demo…':'Cari nama / kode PG…')+'" aria-label="Cari sasaran" value="'+esc(search)+'"><div id="list" class="list"></div></section><section class="card panel" id="detail"></section>';
+ $('workspace').innerHTML='<section class="card panel"><h2>'+(view===1?'Cari peserta':'Antrean meja '+view)+'</h2><p class="muted">'+(view===1?'Cari nama atau kode peserta.':'Pilih peserta yang sedang menunggu.')+'</p><input id="query" type="search" class="search" placeholder="'+(view===1?'Cari nama atau kode…':'Cari nama atau kode…')+'" aria-label="Cari peserta" value="'+esc(search)+'"><div id="list" class="list"></div></section><section class="card panel" id="detail"></section>';
  $('query').oninput=e=>{search=e.target.value;renderList()};
  if(view!==1&&!state.visits.some(v=>v.id===selected&&v.step===view))selected=state.visits.find(v=>v.step===view)?.id||null;
  if(view===1&&!PROFILES.some(p=>p.id===selectedProfile))selectedProfile=null;
@@ -69,40 +70,40 @@ function renderList(){
  let rows=[];
  if(view===1)rows=PROFILES.filter(p=>matches([p.id,p.name,p.group,p.area,state.visits.find(v=>v.profileId===p.id)?.id??''].join(' '))).map(p=>{const v=state.visits.find(x=>x.profileId===p.id);return {p,v,id:p.id,sel:selectedProfile===p.id}});
  else rows=state.visits.filter(v=>v.step===view).map(v=>({v,p:profileFor(v),id:v.id,sel:selected===v.id})).filter(x=>matches([x.p.name,x.p.group,x.v.id,x.p.id].join(' ')));
- $('list').innerHTML=rows.length?rows.map(({p,v,id,sel})=>'<button class="person '+(sel?'selected':'')+'" data-pick="'+id+'"><div class="personhead"><div class="avatar">'+p.id.slice(-2)+'</div><div><strong>'+esc(p.name)+'</strong><p>'+esc(p.group)+' · '+esc(v?v.id:p.id)+'</p></div></div>'+(v?tag(v):'<span class="tag">Belum terdaftar</span>')+'</button>').join(''):'<div class="empty">'+(q?'Tidak ada hasil pencarian.':'Antrean kosong. Catatan dari meja sebelumnya akan muncul di sini.')+'</div>';
+ $('list').innerHTML=rows.length?rows.map(({p,v,id,sel})=>'<button class="person '+(sel?'selected':'')+'" data-pick="'+id+'"><div class="personhead"><div class="avatar">'+p.id.slice(-2)+'</div><div><strong>'+esc(p.name)+'</strong><p>'+esc(p.group)+' · '+esc(v?v.id:p.id)+'</p></div></div>'+(v?tag(v):'<span class="tag">Belum terdaftar</span>')+'</button>').join(''):'<div class="empty">'+(q?'Tidak ada hasil pencarian.':'Belum ada peserta. Data akan muncul setelah meja sebelumnya selesai.')+'</div>';
  document.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>view===1?chooseProfile(b.dataset.pick):chooseVisit(b.dataset.pick));
 }
 function profileCard(p,v){return '<div class="profile-card"><div class="who"><div class="avatar">'+p.id.slice(-2)+'</div><div><strong>'+esc(p.name)+'</strong><p class="muted">'+esc(p.group)+' · '+esc(p.age)+' · '+esc(p.area)+'</p></div></div><div><b>'+esc(v?v.id:p.id)+'</b><p class="muted">'+esc(p.id)+'</p></div></div>'}
 function progress(v){return '<div class="progress" aria-label="'+(v.step-1)+' dari 5 meja selesai">'+STATIONS.map(x=>'<div class="'+(x.n<v.step?'done':x.n===v.step?'current':'')+'" title="Meja '+x.n+'"></div>').join('')+'</div>'}
 function readout(v){const p=profileFor(v);if(!v.data.measure)return '<p class="muted">Hasil pengukuran belum tercatat.</p>';
  const rows=fieldsFor(p.group).filter(f=>v.data.measure[f.key]!==undefined).map(f=>[f.label,fmt(v.data.measure[f.key])+' '+f.unit]);if(bmi(v))rows.push(['IMT (hasil hitung ilustratif)',bmi(v).replace('.',',')+' kg/m²']);return '<div class="readout">'+rows.map(([k,val])=>'<div class="readrow"><span>'+esc(k)+'</span><strong>'+esc(val)+'</strong></div>').join('')+'</div>'}
-function historyBlock(v){return '<details class="history"><summary>Riwayat pencatatan meja ('+v.history.length+')</summary><ul>'+v.history.map(x=>'<li>Meja '+x.stage+' · '+esc(x.event)+' · '+new Date(x.at).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Jakarta'})+'</li>').join('')+'</ul></details>'}
+function historyBlock(v){return '<details class="history"><summary>Riwayat pencatatan ('+v.history.length+')</summary><ul>'+v.history.map(x=>'<li>Meja '+x.stage+' · '+esc(x.event)+' · '+new Date(x.at).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Jakarta'})+'</li>').join('')+'</ul></details>'}
 const optionList=(arr)=>'<option value="">Pilih…</option>'+arr.map(x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>').join('');
-function nextLabel(n){return n===5?'Selesaikan kunjungan':'Simpan & lanjut ke meja '+(n+1)}
+function nextLabel(n){return n===5?'Selesaikan kunjungan':'Simpan & lanjut ke Meja '+(n+1)}
 function renderDetail(){
  const d=$('detail');if(!d)return;
  if(view===1){
   const p=PROFILES.find(x=>x.id===selectedProfile);
-  if(!p){d.innerHTML='<div class="empty">Pilih sasaran dari daftar untuk memulai pencatatan. Gunakan hanya profil demo yang tersedia.</div>';return;}
+  if(!p){d.innerHTML='<div class="empty">Pilih peserta dari daftar.</div>';return;}
   const v=state.visits.find(x=>x.profileId===p.id);
-  d.innerHTML='<h2>Konfirmasi identitas</h2><p class="muted">Meja 1 · Identitas tidak perlu dimasukkan ulang pada meja berikutnya.</p><div style="height:13px"></div>'+profileCard(p,v)+(v?'<div class="notice">Sasaran sudah mempunyai catatan kunjungan pada sesi ini. Tidak dibuat catatan baru.</div><button class="btn" id="existing">'+(v.step===6?'Lihat kunjungan selesai':'Buka meja '+v.step)+'</button>':'<form id="form"><label class="check"><input type="checkbox" name="confirmed" required><span>Identitas sasaran demo telah dikonfirmasi.</span></label><button class="btn" type="submit">Daftarkan & lanjut meja 2</button><p id="err" class="error" role="alert"></p></form>');
+  d.innerHTML='<h2>Konfirmasi identitas</h2><p class="muted">Periksa nama dan identitas peserta.</p><div style="height:13px"></div>'+profileCard(p,v)+(v?'<div class="notice">Peserta sudah terdaftar. Lanjutkan catatan yang ada.</div><button class="btn" id="existing">'+(v.step===6?'Lihat kunjungan selesai':'Buka meja '+v.step)+'</button>':'<form id="form"><label class="check"><input type="checkbox" name="confirmed" required><span>Identitas peserta sudah benar.</span></label><button class="btn" type="submit">Daftar & lanjut ke Meja 2</button><p id="err" class="error" role="alert"></p></form>');
   if(v){$('existing').onclick=()=>v.step===6?completedDialog(v):setView(v.step,v.id)}
   else bindForm(()=>({type:'register',profileId:p.id}),()=>{const newV=state.visits.find(v=>v.profileId===p.id);setView(2,newV.id)});
   return;
  }
  const v=state.visits.find(x=>x.id===selected&&x.step===view);
- if(!v){d.innerHTML='<div class="empty">Tidak ada catatan yang siap di meja ini. Selesaikan tahap sebelumnya terlebih dahulu.</div>';return;}
+ if(!v){d.innerHTML='<div class="empty">Belum ada peserta di meja ini.</div>';return;}
  const p=profileFor(v), station=STATIONS[view-1];
  let content='';
  if(view===2){
    const inputs=fieldsFor(p.group).map(f=>'<div><label class="label" for="'+f.key+'">'+esc(f.label)+'</label><div class="control"><input type="number" id="'+f.key+'" name="'+f.key+'" min="'+f.min+'" max="'+f.max+'" step="'+f.step+'" value="'+esc(v.data.measure?.[f.key]??'')+'" '+(f.optional?'':'required')+' placeholder="—"><span class="unit">'+esc(f.unit)+'</span></div></div>').join('');
-   content='<p class="muted">Isi contoh hasil yang dihasilkan pada meja ini. Meja 3 akan menerima hasil yang sama.</p><div class="fieldgrid">'+inputs+'</div><button id="fill" type="button" class="btn secondary small">Isi data contoh</button>';
+   content='<p class="muted">Isi hasil pengukuran. Meja 3 menerima data ini otomatis.</p><div class="fieldgrid">'+inputs+'</div><button id="fill" type="button" class="btn secondary small">Isi data contoh</button>';
  }else if(view===3){
-   content='<div class="notice">Data berikut diambil dari catatan meja 2 tanpa pengisian ulang.</div>'+readout(v)+'<p class="mini">IMT (jika relevan) adalah hasil perhitungan matematis contoh; bukan penilaian status gizi atau diagnosis.</p><label class="check"><input type="checkbox" name="checked" required><span>Identitas dan hasil pengukuran telah diperiksa.</span></label>';
+   content='<div class="notice">Data dari Meja 2. Tidak perlu mengetik ulang.</div>'+readout(v)+'<p class="mini">Demo memeriksa catatan, bukan plotting KMS atau penilaian klinis. IMT hanya contoh hitung.</p><label class="check"><input type="checkbox" name="checked" required><span>Saya sudah memeriksa identitas dan hasil.</span></label>';
  }else if(view===4){
-   content='<details><summary class="muted">Lihat hasil pengukuran dari meja 2 dan 3</summary>'+readout(v)+'</details><div class="fieldgrid"><div class="wide"><label class="label" for="service">Status pelayanan kesehatan</label><select class="select" id="service" name="service" required>'+optionList(SERVICE)+'</select></div>'+(['Dewasa','Lansia','Anak & remaja'].includes(p.group)?'<div class="wide" id="sugar-wrap" hidden><label class="label" for="sugar">Gula darah (opsional, bila dilakukan)</label><div class="control"><input type="number" id="sugar" name="sugar" min="10" max="800" step="1" placeholder="Contoh 110"><span class="unit">mg/dL</span></div></div>':'')+'</div><p class="mini">Ini hanya status pencatatan contoh; keputusan klinis tetap menjadi kewenangan tenaga kesehatan.</p>';
+   content='<details><summary class="muted">Lihat hasil pengukuran</summary>'+readout(v)+'</details><div class="fieldgrid"><div class="wide"><label class="label" for="service">Status pelayanan kesehatan</label><select class="select" id="service" name="service" required>'+optionList(SERVICE)+'</select></div>'+(['Dewasa','Lansia','Anak & remaja'].includes(p.group)?'<div class="wide" id="sugar-wrap" hidden><label class="label" for="sugar">Gula darah (opsional, bila dilakukan)</label><div class="control"><input type="number" id="sugar" name="sugar" min="10" max="800" step="1" placeholder="Contoh 110"><span class="unit">mg/dL</span></div></div>':'')+'</div><p class="mini">Demo hanya mencatat contoh status. Keputusan klinis tetap oleh tenaga kesehatan.</p>';
  }else{
-   content='<details><summary class="muted">Lihat hasil pengukuran</summary>'+readout(v)+'</details><div class="readout"><div class="readrow"><span>Pemeriksaan data (meja 3)</span><strong>Sudah diperiksa</strong></div><div class="readrow"><span>Pelayanan kesehatan (meja 4)</span><strong>'+esc(v.data.service?.service||'-')+'</strong></div>'+(v.data.service?.sugar!=null?'<div class="readrow"><span>Gula darah (contoh)</span><strong>'+fmt(v.data.service.sugar)+' mg/dL</strong></div>':'')+'</div><div class="fieldgrid"><div class="wide"><label class="label" for="education">Topik penyuluhan</label><select class="select" id="education" name="education" required>'+optionList(EDUCATION)+'</select></div><div class="wide"><label class="label" for="follow">Rencana tindak lanjut</label><select class="select" id="follow" name="follow" required>'+optionList(FOLLOWUP)+'</select></div></div><label class="check"><input type="checkbox" name="checked" required><span>Seluruh tahap pelayanan contoh telah diperiksa dan dicatat.</span></label>';
+   content='<details><summary class="muted">Lihat hasil pengukuran</summary>'+readout(v)+'</details><div class="readout"><div class="readrow"><span>Pemeriksaan Meja 3</span><strong>Sudah diperiksa</strong></div><div class="readrow"><span>Pelayanan Meja 4</span><strong>'+esc(v.data.service?.service||'-')+'</strong></div>'+(v.data.service?.sugar!=null?'<div class="readrow"><span>Gula darah (contoh)</span><strong>'+fmt(v.data.service.sugar)+' mg/dL</strong></div>':'')+'</div><div class="fieldgrid"><div class="wide"><label class="label" for="education">Topik penyuluhan</label><select class="select" id="education" name="education" required>'+optionList(EDUCATION)+'</select></div><div class="wide"><label class="label" for="follow">Rencana tindak lanjut</label><select class="select" id="follow" name="follow" required>'+optionList(FOLLOWUP)+'</select></div></div><label class="check"><input type="checkbox" name="checked" required><span>Semua data sudah diperiksa.</span></label>';
  }
  d.innerHTML='<h2>'+esc(station.title)+'</h2><p class="muted">'+esc(station.desc)+'</p><div style="height:13px"></div>'+profileCard(p,v)+progress(v)+(v.hold?'<span class="tag amber">Tertunda · perlu diselesaikan</span>':'')+'<form id="form">'+content+'<div class="actions"><button class="btn primary" type="submit">'+nextLabel(view)+'</button><button type="button" id="hold" class="btn warn">Tandai tertunda</button>'+(view===3?'<button type="button" id="reopen" class="btn secondary">Kembalikan ke meja 2</button>':'')+'</div><p id="err" class="error" role="alert"></p></form>'+historyBlock(v);
  bindForm(form=>{const data=Object.fromEntries(new FormData(form));if(view===3||view===5)data.checked=form.elements.checked.checked;return {type:'advance',id:v.id,step:view,data}},()=>{const target=state.visits.find(x=>x.id===v.id);if(target.step===6){setView(0);completedDialog(target)}else{toast(v.id+' selesai di meja '+(target.step-1)+'. Tersedia di antrean meja '+target.step+'.');setView(target.step,target.id)}});
@@ -126,7 +127,7 @@ async function act(action,after){
 function completedDialog(v){
  const p=profileFor(v);
  $('dialog-title').textContent='Ringkasan kunjungan '+v.id;
- $('dialog-body').innerHTML=profileCard(p,v)+tag(v)+progress(v)+readout(v)+'<div class="readout"><div class="readrow"><span>Pelayanan kesehatan</span><strong>'+esc(v.data.service?.service)+'</strong></div><div class="readrow"><span>Penyuluhan</span><strong>'+esc(v.data.education?.education)+'</strong></div><div class="readrow"><span>Tindak lanjut</span><strong>'+esc(v.data.education?.follow)+'</strong></div></div><p class="mini">Kunjungan lengkap dalam simulasi. Ini bukan konfirmasi bahwa laporan resmi telah dikirim ke sistem lain.</p>'+historyBlock(v);
+ $('dialog-body').innerHTML=profileCard(p,v)+tag(v)+progress(v)+readout(v)+'<div class="readout"><div class="readrow"><span>Pelayanan kesehatan</span><strong>'+esc(v.data.service?.service)+'</strong></div><div class="readrow"><span>Penyuluhan</span><strong>'+esc(v.data.education?.education)+'</strong></div><div class="readrow"><span>Tindak lanjut</span><strong>'+esc(v.data.education?.follow)+'</strong></div></div><p class="mini">Kunjungan latihan selesai. Belum dikirim ke sistem pelaporan resmi.</p>'+historyBlock(v);
  $('session-dialog').showModal();
 }
 function exportCsv(){
@@ -135,9 +136,65 @@ function exportCsv(){
  const csv=rows.map(row=>row.map(t=>'"'+String(t).replaceAll('"','""')+'"').join(',')).join('\r\n');
  const u=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=u;a.download='rekap-simulasi-posyandu.csv';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);toast('Rekap simulasi disiapkan.');
 }
+// Demonstration only: local receiving inbox, never calls an external health system.
+const helpTopics={
+ 'Data tidak muncul':'Pastikan perangkat memakai sesi yang sama. Periksa status simpan dan muat ulang jika tidak ada isian yang belum tersimpan.',
+ 'Koneksi internet':'Periksa jaringan. Jangan mengisi ulang sebelum mengecek catatan yang sudah tersimpan. Pada pelayanan nyata, gunakan catatan cadangan yang disepakati.',
+ 'Identitas atau hasil salah':'Jangan menebak identitas. Pada Meja 3, kembalikan ke Meja 2 bila perlu. Koreksi di luar kewenangan harus dirujuk.',
+ 'Aplikasi sulit digunakan':'Minta pendamping membantu mengikuti petunjuk dan SOP. Catat kendala untuk evaluasi.',
+ 'Rekap atau pelaporan':'Periksa data lengkap dan tertunda. Konfirmasi format serta penerima kepada petugas berwenang.'
+};
+function helpDialog(){
+ $('dialog-title').textContent='Pusat bantuan kader';
+ $('dialog-body').innerHTML='<div class="notice"><strong>Simulasi pusat bantuan.</strong> Tidak terhubung ke petugas atau nomor layanan sungguhan.</div><p class="muted">Pilih kendala yang Ibu alami. Jangan memasukkan informasi warga.</p><form id="help-form"><label class="label" for="help-topic">Jenis kendala</label><select class="select" id="help-topic" required>'+optionList(Object.keys(helpTopics))+'</select><button class="btn" type="submit">Buat tiket contoh</button></form><div id="help-result" aria-live="polite"></div>';
+ $('session-dialog').showModal();
+ $('help-form').onsubmit=e=>{e.preventDefault();const topic=$('help-topic').value;if(!helpTopics[topic])return;const code='BNT-'+crypto.getRandomValues(new Uint32Array(1))[0].toString(16).slice(0,6).toUpperCase();$('help-result').innerHTML='<div class="demo-feedback"><h3>Tiket contoh '+code+'</h3><p><strong>'+esc(topic)+'</strong></p><p>'+esc(helpTopics[topic])+'</p><p class="mini">Status: contoh dicatat pada layar ini, belum terkirim. Pada penerapan nyata, hubungi pendamping atau petugas yang ditetapkan dalam SOP.</p></div>';};
+}
+let inboxMemory={};
+async function integrationScope(){
+ let id=room;
+ if(!id){try{id=localStorage.getItem('alur-posyandu-integration-id');if(!id){id=crypto.randomUUID();localStorage.setItem('alur-posyandu-integration-id',id)}}catch{id='local-browser-demo'}}
+ const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('prototype-transfer:'+id));
+ return Array.from(new Uint8Array(bytes)).map(n=>n.toString(16).padStart(2,'0')).join('').slice(0,24);
+}
+function integrationRows(scope){
+ return state.visits.filter(v=>v.step===6&&!v.hold).map(v=>{const p=profileFor(v),m=v.data.measure||{},a=v.data.service||{},e=v.data.education||{};return {
+  id:'DEMO-'+scope+'-'+state.date+'-'+p.id,visit:v.id,profile:p.id,group:p.group,date:state.date,
+  bb:m.bb??'',tb:m.tb??'',lk:m.lk??'',lila:m.lila??'',sistol:m.sistol??'',diastol:m.diastol??'',lp:m.lp??'',service:a.service??'',sugar:a.sugar??'',education:e.education??'',follow:e.follow??''
+ }});
+}
+function readInbox(k){try{const a=JSON.parse(localStorage.getItem(k));if(a&&typeof a==='object'&&!Array.isArray(a))return a}catch{}return inboxMemory[k]||{}}
+function writeInbox(k,a){inboxMemory[k]=a;try{localStorage.setItem(k,JSON.stringify(a));return true}catch{return false}}
+function mergeInbox(previous,rows){
+ const out={...previous};let added=0,updated=0,same=0;
+ for(const r of rows){if(!Object.hasOwn(out,r.id))added++;else if(JSON.stringify(out[r.id])===JSON.stringify(r))same++;else updated++;out[r.id]=r}
+ return {out,added,updated,same};
+}
+function inboxCsv(rows){
+ const cols=['id','visit','profile','group','date','bb','tb','lk','lila','sistol','diastol','lp','service','sugar','education','follow'];
+ const labels=['ID pertukaran demo','Kode kunjungan','Kode sasaran fiktif','Kelompok','Tanggal','BB kg','TB cm','LK cm','LiLA cm','Sistol mmHg','Diastol mmHg','Lingkar perut cm','Status pelayanan','Gula darah mg/dL','Penyuluhan','Tindak lanjut'];
+ const csv=[labels,...rows.map(r=>cols.map(c=>r[c]))].map(row=>row.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(',')).join('\r\n');
+ const u=URL.createObjectURL(new Blob(['\ufeff',csv],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=u;a.download='rekap-puskesmas-SIMULASI.csv';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);
+}
+async function integrationDialog(){
+ if(remoteError){toast('Sesi belum tersambung. Coba lagi sebelum menyiapkan rekap.');return}
+ $('dialog-title').textContent='Rekap Puskesmas (simulasi)';
+ $('dialog-body').innerHTML='<p>Menyiapkan rekap…</p>';$('session-dialog').showModal();
+ try{
+ const scope=await integrationScope(),k='alur-posyandu-inbox-'+scope;
+ if(!$('session-dialog').open)return;
+ const show=(feedback='')=>{
+  const src=integrationRows(scope),inbox=readInbox(k),received=Object.values(inbox);
+  $('dialog-body').innerHTML='<div class="notice"><strong>Penerima simulasi di browser ini.</strong> Tidak mengirim ke Puskesmas, Google Sheets, SATUSEHAT, atau aplikasi resmi.</div><div class="integration-flow"><span>5 meja</span><span aria-hidden="true">→</span><span>Rekap lengkap</span><span aria-hidden="true">→</span><span>Kotak penerimaan</span></div><div class="readout"><div class="readrow"><span>Siap dikirim (5/5)</span><strong id="ready-count">'+src.length+'</strong></div><div class="readrow"><span>Belum lengkap / tertunda</span><strong>'+(state.visits.length-src.length)+'</strong></div><div class="readrow"><span>Catatan unik diterima</span><strong id="inbox-count">'+received.length+'</strong></div></div><div class="actions"><button class="btn" id="send-demo" '+(!src.length?'disabled':'')+'>Simulasikan kirim</button><button class="btn secondary" id="download-inbox" '+(!received.length?'disabled':'')+'>Unduh CSV penerima</button></div><div id="transfer-feedback" class="demo-feedback" aria-live="polite" '+(!feedback?'hidden':'')+'>'+esc(feedback)+'</div><h3>Daftar penerimaan</h3><div class="received-list">'+(received.length?received.map(r=>'<div><strong>'+esc(r.visit)+' · '+esc(r.profile)+'</strong><p>'+esc(r.group)+' · '+esc(r.date)+'</p><p>BB '+esc(r.bb)+' kg · TB '+esc(r.tb)+' cm</p></div>').join(''):'<p class="muted">Belum ada catatan diterima.</p>')+'</div><p class="mini">ID unik: sesi demo + tanggal + kode sasaran. Pengiriman ulang catatan sama tidak menambah baris; perubahan nilai memperbarui baris. Kotak penerimaan bukan sinkronisasi lintas perangkat. Implementasi nyata memerlukan pemetaan data, otorisasi, validasi, dan kesepakatan sistem.</p>';
+  $('send-demo').onclick=()=>{if(remoteError){toast('Sesi terputus; sambungkan kembali sebelum menyiapkan rekap.');return;}const {out,added,updated,same}=mergeInbox(readInbox(k),integrationRows(scope));const saved=writeInbox(k,out);show(added+' catatan baru; '+updated+' diperbarui; '+same+' sudah ada (tidak digandakan).'+(saved?'':' Penyimpanan browser tidak tersedia; hasil sementara.'));};
+  $('download-inbox').onclick=()=>inboxCsv(Object.values(readInbox(k)));
+ };
+ show();
+ }catch(e){$('dialog-body').textContent='Rekap belum dapat disiapkan. Coba buka kembali pada koneksi HTTPS.';}
+}
 function sessionDialog(){
- $('dialog-title').textContent='Sesi demonstrasi lintas perangkat';
- $('dialog-body').innerHTML='<p class="muted">Mode lokal hanya berbagi data di tab pada browser yang sama. Sesi bersama memakai database demo sehingga setiap perangkat membuka catatan kunjungan yang sama.</p>'+(room?'<div class="notice" style="margin-top:12px">Bagikan tautan khusus meja. Semua pemegang tautan dapat mengubah data fiktif dalam sesi ini.</div><input class="dialog-copy" id="room-link" readonly value="'+esc(urlFor(0))+'"><div class="actions"><button class="btn small" id="copy-link">Salin tautan sesi</button></div><div class="session-links">'+STATIONS.map(x=>'<a href="'+esc(urlFor(x.n))+'" target="_blank" rel="noopener noreferrer">Meja '+x.n+' · '+x.short+'</a>').join('')+'</div><button id="leave-room" class="btn secondary">Kembali ke mode lokal</button>':'<p class="mini">Sesi bersama hanya tersedia setelah backend demo dikonfigurasi. Sesi baru dimulai dengan contoh antrean.</p><div class="actions"><button id="create-room" class="btn">Buat sesi bersama</button></div><p class="error" id="session-error" role="alert"></p>');
+ $('dialog-title').textContent='Gunakan beberapa perangkat';
+ $('dialog-body').innerHTML='<p class="muted">Buat satu sesi bersama, lalu bagikan tautan meja ke HP atau laptop kader lain. Semua membuka catatan yang sama.</p>'+(room?'<div class="notice" style="margin-top:12px">Bagikan tautan sesuai meja. Gunakan data contoh saja; pemegang tautan bisa mengubah data.</div><input class="dialog-copy" id="room-link" readonly value="'+esc(urlFor(0))+'"><div class="actions"><button class="btn small" id="copy-link">Salin tautan sesi</button></div><div class="session-links">'+STATIONS.map(x=>'<a href="'+esc(urlFor(x.n))+'" target="_blank" rel="noopener noreferrer">Meja '+x.n+' · '+x.short+'</a>').join('')+'</div><button id="leave-room" class="btn secondary">Kembali ke latihan sendiri</button>':'<p class="mini">Sesi baru berisi contoh peserta.</p><div class="actions"><button id="create-room" class="btn">Buat sesi bersama</button></div><p class="error" id="session-error" role="alert"></p>');
  $('session-dialog').showModal();
  if(room){$('copy-link').onclick=async()=>{try{await navigator.clipboard.writeText($('room-link').value);toast('Tautan sesi disalin.')}catch{$('room-link').select();toast('Salin tautan yang dipilih.')}};$('leave-room').onclick=()=>location.href=urlFor(0,null)}
  else $('create-room').onclick=async()=>{const b=$('create-room');b.disabled=true;try{const r=await api({check:'1'});if(!r.enabled)throw new Error('Database belum terhubung. Ikuti tutorial pengaturan Supabase di README.');const id=Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');await api({room:id});location.href=urlFor(0,id)}catch(e){$('session-error').textContent=e.message;b.disabled=false}};
@@ -155,8 +212,10 @@ async function initialize(){
 $('home').onclick=e=>{e.preventDefault();setView(0)};
 $('overview').onclick=()=>setView(0);
 $('share').onclick=sessionDialog;
+$('help-center').onclick=helpDialog;
+$('puskesmas').onclick=integrationDialog;
 $('mobile-home').onclick=()=>setView(0);
-$('mobile-meja').onclick=()=>$('workflow').scrollIntoView({behavior:'smooth',block:'start'});
+$('mobile-meja').onclick=()=>{if(view!==0){setView(0);if(view!==0)return;} $('workflow').scrollIntoView({behavior:'smooth',block:'start'});};
 document.querySelectorAll('[data-guide]').forEach(a=>a.addEventListener('click',e=>{if(dirty&&!confirm('Isian belum disimpan. Buka panduan dan buang isian?'))e.preventDefault()}));
 $('dialog-close').onclick=()=>$('session-dialog').close();
 window.addEventListener('storage',e=>{if(!room&&e.key===key&&!dirty&&!busy){state=getLocal();render()}});
