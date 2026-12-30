@@ -25,15 +25,17 @@ function statusOf(v){return v.step===6?'Selesai':v.hold?'Tertunda · Meja '+v.st
 function tag(v){return '<span class="tag '+(v.step===6?'green':v.hold?'amber':'')+'">'+esc(statusOf(v))+'</span>'}
 function stepLabel(n){return STATIONS[n-1]?.short||'Selesai'}
 function counts(n){return n===1?PROFILES.length-state.visits.length:state.visits.filter(v=>v.step===n).length}
-function setView(n,visit=null){if(dirty&&!confirm('Isian belum disimpan. Pindah tampilan dan buang isian?'))return;dirty=false;view=n;selected=visit;selectedProfile=null;search='';history.replaceState(null,'',urlFor(n));render();if(innerWidth<790)$('workspace').scrollIntoView({behavior:'smooth',block:'start'});}
-function chooseVisit(id){if(dirty&&!confirm('Isian belum disimpan. Buka catatan lain?'))return;dirty=false;selected=id;renderList();renderDetail();}
-function chooseProfile(id){if(dirty&&!confirm('Isian belum disimpan. Buka sasaran lain?'))return;dirty=false;selectedProfile=id;renderList();renderDetail();}
+function setView(n,visit=null){if(dirty&&!confirm('Isian belum disimpan. Pindah tampilan dan buang isian?'))return;dirty=false;view=n;selected=visit;selectedProfile=null;search='';history.replaceState(null,'',urlFor(n));render();if(innerWidth<790&&view!==0)$('workspace').scrollIntoView({behavior:'smooth',block:'start'});else if(innerWidth<790)window.scrollTo({top:0,behavior:'smooth'});}
+function chooseVisit(id){if(dirty&&!confirm('Isian belum disimpan. Buka catatan lain?'))return;dirty=false;selected=id;renderList();renderDetail();if(innerWidth<790)$('detail')?.scrollIntoView({behavior:'smooth',block:'start'});}
+function chooseProfile(id){if(dirty&&!confirm('Isian belum disimpan. Buka sasaran lain?'))return;dirty=false;selectedProfile=id;renderList();renderDetail();if(innerWidth<790)$('detail')?.scrollIntoView({behavior:'smooth',block:'start'});}
 function stats(){const total=state.visits.length,done=state.visits.filter(x=>x.step===6).length,hold=state.visits.filter(x=>x.hold).length;
  const a=[['Terdaftar',total,'Kunjungan pada sesi ini'],['Dalam proses',total-done,'Belum selesai'],['Tertunda',hold,'Perlu ditindaklanjuti'],['Selesai',done,'Lima tahap terpenuhi']];
  $('stats').innerHTML=a.map(([name,note,sub])=>'<article class="stat"><span>'+name+'</span><b>'+note+'</b><small>'+sub+'</small></article>').join('');
 }
 function render(){
  const active=STATIONS.find(x=>x.n===view);
+ document.querySelectorAll('[data-guide]').forEach(a=>{const u=new URL('panduan.html',location.href);if(room)u.searchParams.set('room',room);if(view)u.searchParams.set('meja',view);u.hash=a.dataset.guide;a.href=u.toString()});
+ $('mobile-home').classList.toggle('active',view===0);$('mobile-meja').classList.toggle('active',view!==0);
  $('page-title').textContent=active?'Meja '+view+' · '+active.short:'Ringkasan kegiatan';
  $('page-date').textContent='Posyandu Keluarga Demo  ·  '+new Date(state.date+'T08:00:00+07:00').toLocaleDateString('id-ID',{dateStyle:'long'})+'  ·  '+(room?'Sesi bersama':'Sesi browser');
  const b=$('mode-badge');b.textContent=room?(remoteError?'Sesi bersama terputus':'Sesi bersama'):'Mode demo lokal';b.className='tag '+(room&&!remoteError?'green':remoteError?'amber':'');
@@ -59,7 +61,7 @@ function render(){
 function renderOverview(){
  const el=$('overview-table');
  if(!state.visits.length){el.innerHTML='<p class="empty">Belum ada kunjungan. Mulai dari meja 1 untuk melihat perpindahan catatan antarmeja.</p>';return;}
- el.innerHTML='<div class="tablewrap"><table><thead><tr><th>Kode</th><th>Sasaran</th><th>Kelompok</th><th>Progres</th><th>Status</th><th>Tindakan</th></tr></thead><tbody>'+state.visits.map(v=>{const p=profileFor(v);return '<tr><td>'+esc(v.id)+'</td><td>'+esc(p.name)+'</td><td>'+esc(p.group)+'</td><td>'+Math.min(v.step-1,5)+'/5 meja</td><td>'+tag(v)+'</td><td><button class="btn secondary small" data-open="'+v.id+'">'+(v.step===6?'Lihat ringkasan':'Buka meja '+v.step)+'</button></td></tr>'}).join('')+'</tbody></table></div>';
+ el.innerHTML='<div class="tablewrap"><table><thead><tr><th>Kode</th><th>Sasaran</th><th>Kelompok</th><th>Progres</th><th>Status</th><th>Tindakan</th></tr></thead><tbody>'+state.visits.map(v=>{const p=profileFor(v);return '<tr><td data-label="Kode">'+esc(v.id)+'</td><td data-label="Sasaran">'+esc(p.name)+'</td><td data-label="Kelompok">'+esc(p.group)+'</td><td data-label="Progres">'+Math.min(v.step-1,5)+'/5 meja</td><td data-label="Status">'+tag(v)+'</td><td data-label="Tindakan"><button class="btn secondary small" data-open="'+v.id+'">'+(v.step===6?'Lihat ringkasan':'Buka meja '+v.step)+'</button></td></tr>'}).join('')+'</tbody></table></div>';
  document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{const v=state.visits.find(x=>x.id===b.dataset.open);if(v.step===6)completedDialog(v);else setView(v.step,v.id)});
 }
 function renderList(){
@@ -81,7 +83,7 @@ function renderDetail(){
  const d=$('detail');if(!d)return;
  if(view===1){
   const p=PROFILES.find(x=>x.id===selectedProfile);
-  if(!p){d.innerHTML='<div class="empty">Pilih sasaran di sebelah kiri untuk memulai pencatatan. Gunakan hanya profil demo yang tersedia.</div>';return;}
+  if(!p){d.innerHTML='<div class="empty">Pilih sasaran dari daftar untuk memulai pencatatan. Gunakan hanya profil demo yang tersedia.</div>';return;}
   const v=state.visits.find(x=>x.profileId===p.id);
   d.innerHTML='<h2>Konfirmasi identitas</h2><p class="muted">Meja 1 · Identitas tidak perlu dimasukkan ulang pada meja berikutnya.</p><div style="height:13px"></div>'+profileCard(p,v)+(v?'<div class="notice">Sasaran sudah mempunyai catatan kunjungan pada sesi ini. Tidak dibuat catatan baru.</div><button class="btn" id="existing">'+(v.step===6?'Lihat kunjungan selesai':'Buka meja '+v.step)+'</button>':'<form id="form"><label class="check"><input type="checkbox" name="confirmed" required><span>Identitas sasaran demo telah dikonfirmasi.</span></label><button class="btn" type="submit">Daftarkan & lanjut meja 2</button><p id="err" class="error" role="alert"></p></form>');
   if(v){$('existing').onclick=()=>v.step===6?completedDialog(v):setView(v.step,v.id)}
@@ -153,6 +155,9 @@ async function initialize(){
 $('home').onclick=e=>{e.preventDefault();setView(0)};
 $('overview').onclick=()=>setView(0);
 $('share').onclick=sessionDialog;
+$('mobile-home').onclick=()=>setView(0);
+$('mobile-meja').onclick=()=>$('workflow').scrollIntoView({behavior:'smooth',block:'start'});
+document.querySelectorAll('[data-guide]').forEach(a=>a.addEventListener('click',e=>{if(dirty&&!confirm('Isian belum disimpan. Buka panduan dan buang isian?'))e.preventDefault()}));
 $('dialog-close').onclick=()=>$('session-dialog').close();
 window.addEventListener('storage',e=>{if(!room&&e.key===key&&!dirty&&!busy){state=getLocal();render()}});
 setInterval(()=>{if(document.visibilityState==='visible')poll()},2500);
